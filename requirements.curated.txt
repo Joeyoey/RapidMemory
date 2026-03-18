@@ -1,0 +1,8 @@
+# Core runtime
+typer>=0.12.3
+pydantic>=2.8.2
+orjson>=3.10.7
+numpy>=1.26.4
+rank-bm25>=0.2.2
+ollama>=0.3.2
+python-dotenv>=1.0.1

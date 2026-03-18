@@ -1,0 +1,89 @@
+{
+  "repo_hard": {
+    "directory": ".",
+    "queries": [
+      {
+        "query": "What changed on 2025-10-14?",
+        "expected_any": ["2025-10-14", "moved ingestion to async workers"]
+      },
+      {
+        "query": "Who raised concerns about token budget problems in long sessions?",
+        "expected_any": ["Charlie", "token budget regressions in long sessions"]
+      },
+      {
+        "query": "What is the smaller fanout used for generic document or log searches?",
+        "expected_any": ["generic_parallel_calls", ": 3", "=3"]
+      },
+      {
+        "query": "How many parallel calls does the optimized lexical path use for code and memory?",
+        "expected_any": ["optimized_parallel_calls", ": 5", "=5"]
+      },
+      {
+        "query": "What setting turns the planner off by default?",
+        "expected_any": ["planner_enabled", "False", "default=False"]
+      },
+      {
+        "query": "Where is the persistent cache directory configured?",
+        "expected_any": ["cache_dir", "data/cache"]
+      }
+    ]
+  },
+  "downloads_hard": {
+    "directory": "C:/Users/johns/Downloads",
+    "queries": [
+      {
+        "query": "What warning mentions Fieldcraft?",
+        "expected_any": ["Fieldcraft", "Bench Requirement"]
+      },
+      {
+        "query": "Which locale loaded the most entries?",
+        "expected_any": ["7583", "en-US"]
+      },
+      {
+        "query": "What server version is booting up?",
+        "expected_any": ["Booting up HytaleServer", "2026.01.13"]
+      },
+      {
+        "query": "What port is the server listening on?",
+        "expected_any": ["Listening on", "5520"]
+      },
+      {
+        "query": "What authentication mode is enabled?",
+        "expected_any": ["Authentication mode", "AUTHENTICATED"]
+      },
+      {
+        "query": "Where is Milvus configured to store data?",
+        "expected_any": ["milvus", "/var/lib/milvus", "volumes"]
+      }
+    ]
+  },
+  "nrf_hard": {
+    "directory": "C:/Users/johns/Downloads/nrf_sniffer_for_bluetooth_le_4.1.1",
+    "queries": [
+      {
+        "query": "Which release mentions Wireshark 4.0.0 termination handling?",
+        "expected_any": ["Version 4.1.1", "termination handling"]
+      },
+      {
+        "query": "What protocol version supports the new Bluetooth packet formats?",
+        "expected_any": ["version 3 of the sniffer UART protocol", "Protocol version 3"]
+      },
+      {
+        "query": "Which baud rates can the host propose to switch to?",
+        "expected_any": ["460800", "1000000", "2000000"]
+      },
+      {
+        "query": "What baud rate changed in the 2.0.0 release?",
+        "expected_any": ["1M", "baudrate has been updated to 1M"]
+      },
+      {
+        "query": "What packet id is used for a version request?",
+        "expected_any": ["0x1B", "REQ_VERSION"]
+      },
+      {
+        "query": "What firmware revision maps to version 3.1.0?",
+        "expected_any": ["1116", "3.1.0"]
+      }
+    ]
+  }
+}

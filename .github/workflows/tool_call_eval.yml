@@ -1,0 +1,67 @@
+name: Cross-Platform Smoke And Package
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.11"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+
+      - name: Lexical smoke - code
+        run: |
+          python scripts/smoke_swe_grep.py "How many parallel grep calls are seeded?" --project-root . --directory . --model smollm2:135m --token-limit 12000 --include-glob "**/*.py" --exclude-glob ".venv/**" --min-lexical-parallel 5
+
+      - name: Lexical smoke - memory
+        run: |
+          python scripts/smoke_swe_grep.py "Who flagged token budget regressions in long sessions?" --project-root . --directory . --model smollm2:135m --token-limit 12000 --min-lexical-parallel 5
+
+  package:
+    needs: smoke
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.11"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install build tooling
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build
+
+      - name: Build wheel and sdist
+        run: |
+          python -m build
+
+      - name: Upload package artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapidmemory-${{ matrix.os }}
+          path: dist/*
