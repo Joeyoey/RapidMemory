@@ -80,6 +80,9 @@ class MemoryIndex:
     def faiss_path(self) -> Path:
         return self.index_dir / "memory.faiss"
 
+    def _can_build_semantic(self) -> bool:
+        return faiss is not None and SentenceTransformer is not None
+
     def build(
         self,
         memory_root: Path,
@@ -88,11 +91,6 @@ class MemoryIndex:
         include_globs: list[str] | None = None,
         exclude_globs: list[str] | None = None,
     ) -> int:
-        if faiss is None:
-            raise RuntimeError(
-                "Semantic retrieval extras are not installed. "
-                "Install with `pip install -e .[semantic]` before building an index."
-            )
         self.index_dir.mkdir(parents=True, exist_ok=True)
         include_globs = include_globs or ["**/*.md"]
         exclude_globs = exclude_globs or []
@@ -120,25 +118,34 @@ class MemoryIndex:
             self.bm25 = None
             return 0
 
-        vectors = self._ensure_embedder().encode(
-            [r.text for r in records],
-            convert_to_numpy=True,
-            normalize_embeddings=True,
-            show_progress_bar=True,
-        ).astype(np.float32)
+        semantic_available = self._can_build_semantic()
+        faiss_index = None
+        if semantic_available:
+            vectors = self._ensure_embedder().encode(
+                [r.text for r in records],
+                convert_to_numpy=True,
+                normalize_embeddings=True,
+                show_progress_bar=True,
+            ).astype(np.float32)
 
-        faiss_index = faiss.IndexFlatIP(vectors.shape[1])
-        faiss_index.add(vectors)
-        faiss.write_index(faiss_index, str(self.faiss_path))
+            faiss_index = faiss.IndexFlatIP(vectors.shape[1])
+            faiss_index.add(vectors)
+            faiss.write_index(faiss_index, str(self.faiss_path))
+            vector_dim = int(vectors.shape[1])
+        else:
+            if self.faiss_path.exists():
+                self.faiss_path.unlink()
+            vector_dim = None
 
         self.metadata_path.write_text(
             json.dumps(
                 {
                     "embedding_model": self.embed_model_name,
-                    "vector_dim": int(vectors.shape[1]),
+                    "vector_dim": vector_dim,
                     "chunk_count": len(records),
                     "include_globs": include_globs,
                     "exclude_globs": exclude_globs,
+                    "semantic_available": semantic_available,
                 },
                 ensure_ascii=False,
                 indent=2,
@@ -155,9 +162,7 @@ class MemoryIndex:
         return len(records)
 
     def load(self, include_globs: list[str] | None = None, exclude_globs: list[str] | None = None) -> bool:
-        if faiss is None:
-            return False
-        if not self.records_path.exists() or not self.faiss_path.exists() or not self.metadata_path.exists():
+        if not self.records_path.exists() or not self.metadata_path.exists():
             return False
 
         metadata = json.loads(self.metadata_path.read_text(encoding="utf-8"))
@@ -177,8 +182,11 @@ class MemoryIndex:
 
         raw = json.loads(self.records_path.read_text(encoding="utf-8"))
         self.records = [ChunkRecord(**item) for item in raw]
-        self.faiss_index = faiss.read_index(str(self.faiss_path))
         self.bm25 = BM25Okapi([r.text.lower().split() for r in self.records])
+        if metadata.get("semantic_available") and faiss is not None and self.faiss_path.exists():
+            self.faiss_index = faiss.read_index(str(self.faiss_path))
+        else:
+            self.faiss_index = None
         return True
 
     def semantic_search(self, query: str, top_k: int) -> list[tuple[ChunkRecord, float]]:
