@@ -10,15 +10,27 @@ def iter_markdown_files(root: Path):
             yield path
 
 
+def _glob_variants(pattern: str) -> list[str]:
+    normalized = pattern.replace("\\", "/")
+    variants = [normalized]
+    if normalized.startswith("**/"):
+        variants.append(normalized[3:])
+    return variants
+
+
+def _matches_any(path_text: str, patterns: list[str]) -> bool:
+    return any(fnmatch.fnmatch(path_text, variant) for pattern in patterns for variant in _glob_variants(pattern))
+
+
 def iter_search_files(root: Path, include_globs: list[str], exclude_globs: list[str]):
     for path in root.rglob("*"):
         if not path.is_file():
             continue
 
         rel = path.relative_to(root).as_posix()
-        if exclude_globs and any(fnmatch.fnmatch(rel, pattern) for pattern in exclude_globs):
+        if exclude_globs and _matches_any(rel, exclude_globs):
             continue
-        if include_globs and not any(fnmatch.fnmatch(rel, pattern) for pattern in include_globs):
+        if include_globs and not _matches_any(rel, include_globs):
             continue
         yield path
 
